@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Receipt Maker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0E6B5F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#E8EDF0;--ink:#16242C;--mute:#566872;--card:#F6F8F9;--line:#C5D0D6;--ac:#0E6B5F;--on:#fff;--dg:#B3261E;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#11191E;--ink:#E6EEF2;--mute:#93A4AE;--card:#1A252B;--line:#2D3C44;--ac:#3FBFAA;--on:#06201B;--dg:#F2A09A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+main{max-width:560px;margin:0 auto;padding:18px 14px 110px}
+h1{font-size:25px;line-height:1.15;margin:4px 0 6px}
+.hint{color:var(--mute);margin:0 0 14px;font-size:15px}
+label{display:block;font-size:14px;font-weight:500;margin:0 0 10px}
+label>span{display:block;margin-bottom:3px;color:var(--mute)}
+input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:46px}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button{font:inherit;font-weight:500;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button.pr{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:700}
+.dg{color:var(--dg)}.sm{min-height:30px;padding:0 10px}
+.full{width:100%;margin-top:12px}
+.row{display:grid;grid-template-columns:1fr 1.3fr 1fr 62px 44px;gap:6px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.row>:nth-child(-n+2){grid-column:1/-1}.row .x{padding:0;font-size:22px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sec{margin:20px 0 8px;font-weight:700}
+.actions{display:flex;gap:6px;margin:12px 0}.actions button{flex:1;padding:0 6px}
+.ok{color:var(--ac);font-size:14px;margin:-4px 0 10px}
+.receipt{position:relative;background:#fff;color:#1d1d1d;font:14px/1.5 "Courier New",Courier,monospace;padding:22px 16px 18px;margin:6px 0 22px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.receipt::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(135deg,#fff 5px,transparent 0) 0 0/10px 10px,linear-gradient(225deg,#fff 5px,transparent 0) 0 0/10px 10px}
+.receipt hr{border:0;border-top:1px dashed #888;margin:10px 0}
+.r-head{text-align:center;margin-bottom:8px}.r-head b{display:block;font-size:18px}
+.r-line{display:flex;justify-content:space-between;gap:10px}
+.r-sub{color:#666;font-size:12px;margin-bottom:3px}
+.r-tot{font-size:18px;font-weight:700;margin-top:4px}
+.r-note{text-align:center;margin-top:12px}.r-empty{text-align:center;color:#777}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:10px;padding:0 12px}
+summary{display:flex;justify-content:space-between;gap:10px;min-height:52px;align-items:center;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}summary span:last-child{font-weight:700}
+details[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+.empty{color:var(--mute);padding:14px 0}
+.cathead{display:flex;gap:6px;align-items:center;margin:18px 0 8px}.cathead b{flex:1;font-size:18px}.cathead button{min-height:36px}
+.prod{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.prod>input,.prod>.pf,.prod>button{grid-column:1/-1}.prod label{margin:0}
+.prod.low [data-f=stock]{border-color:var(--dg)}
+.mr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.mr.big{font-weight:700;font-size:19px}.mr.mute{color:var(--mute);font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;overflow-x:auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);z-index:5}
+nav button{flex:1 0 auto;min-width:62px;border:0;background:transparent;color:var(--mute);font-size:13px;padding:0 8px}
+nav button[aria-current="true"]{background:var(--ac);color:var(--on);font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:6;max-width:90%;text-align:center}
+[hidden]{display:none!important}
+@media print{nav,#toast,.noprint,summary,h1,.hint{display:none!important}body{background:#fff}main{padding:0}.receipt{box-shadow:none}.receipt::after{display:none}body.pr details:not(.pp):not(:has(.pp)){display:none}details{border:0;padding:0;background:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="v-new">
+<h1>New receipt</h1>
+<label><span>Customer name</span><input id="cust" list="cl" placeholder="Optional" autocomplete="off"></label>
+<datalist id="cl"></datalist>
+<label><span>Customer phone</span><input id="phone" type="tel" inputmode="tel" placeholder="Optional. Tells two people with the same name apart."></label>
+<div class="ok" id="chint"></div>
+<div class="sec">Items</div>
+<div id="rows"></div>
+<button id="add" class="full" style="margin-top:0">Add item</button>
+<div class="two" style="margin-top:16px">
+<label><span>Discount on whole receipt</span><input id="disc" type="number" inputmode="decimal" min="0" placeholder="0"></label>
+<label><span>Discount type</span><select id="dt"><option value="%">Percent (%)</option><option value="$">Fixed amount</option></select></label>
+</div>
+<label><span>Paid by</span><select id="pay"><option>Cash</option><option>Card</option><option>Bank transfer</option><option>Mobile money</option><option>Other</option></select></label>
+<div class="sec noprint">Receipt preview</div>
+<div id="prev"></div>
+<button id="save" class="pr full noprint">Save receipt</button>
+</section>
+
+<section id="v-hist" hidden><h1>Receipts</h1><p class="hint" id="hsum"></p><div id="hlist"></div></section>
+
+<section id="v-cust" hidden><h1>Customers</h1><p class="hint">Every receipt you save for a customer is added here. Biggest spenders first.</p><div id="clist"></div></section>
+
+<section id="v-prod" hidden>
+<h1>Products</h1>
+<p class="hint">Group products by category. Change a price here and new receipts use it. Old receipts keep the price they were sold at.</p>
+<div class="two"><input id="catn" placeholder="New category, e.g. Couches"><button id="addc">Add category</button></div>
+<div id="plist"></div>
+</section>
+
+<section id="v-month" hidden>
+<h1>Month</h1>
+<label><span>Choose month</span><input id="ym" type="month"></label>
+<div id="mout"></div>
+<div class="sec">Add an expense</div>
+<p class="hint">Money you spent on the business, like rent, transport or airtime. Only you see it.</p>
+<div class="two"><label><span>Date</span><input id="xd" type="date"></label><label><span>Amount</span><input id="xa" type="number" inputmode="decimal" min="0"></label></div>
+<label><span>What was it for?</span><input id="xl" autocomplete="off"></label>
+<button id="addx" class="pr full">Add expense</button>
+</section>
+
+<section id="v-biz" hidden>
+<h1>Your business</h1>
+<p class="hint" id="bhint">These details appear on every receipt. They save automatically on this device.</p>
+<label><span>Business name</span><input id="b-name" autocomplete="off"></label>
+<label><span>Address</span><input id="b-addr" autocomplete="off"></label>
+<label><span>Phone or email</span><input id="b-phone" autocomplete="off"></label>
+<div class="two"><label><span>Currency symbol</span><input id="b-cur" maxlength="4"></label><label><span>Tax rate (%)</span><input id="b-tax" type="number" inputmode="decimal" min="0"></label></div>
+<label><span>Message at the bottom</span><input id="b-note" autocomplete="off"></label>
+<label><span>Next receipt number</span><input id="b-next" type="number" inputmode="numeric" min="1"></label>
+<p class="hint">Your data is stored on this device. Don’t clear the browser data or delete the app, or it will be lost. Backup comes in the next update.</p>
+</section>
+</main>
+
+<nav>
+<button data-go="new" aria-current="true">Sell</button><button data-go="hist">Receipts</button><button data-go="cust">Customers</button><button data-go="prod">Products</button><button data-go="month">Month</button><button data-go="biz">Business</button>
+</nav>
+<div id="toast" hidden role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const pad=n=>String(n).padStart(4,'0');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let db={biz:{name:'',addr:'',phone:'',cur:'$',tax:0,note:'Thank you for your business!',next:1},cats:[],prods:[],custs:[],recs:[],exps:[]};
+try{Object.assign(db,JSON.parse(localStorage.getItem('rm2')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('rm2',JSON.stringify(db))}catch(e){toast('Couldn’t save. Storage may be full.')}};
+const cur=()=>db.biz.cur;
+const m=(n,c=cur())=>c+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const when=i=>new Date(i).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+const ym=i=>{const d=new Date(i);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const today=()=>{const d=new Date();return ym(d)+'-'+String(d.getDate()).padStart(2,'0')};
+let tt;function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function arm(b,fn){if(b.dataset.a){fn();return}b.dataset.a=1;const o=b.textContent;b.textContent='Tap again to confirm';setTimeout(()=>{delete b.dataset.a;b.textContent=o},3000)}
+async function copy(s){try{await navigator.clipboard.writeText(s);toast('Receipt copied')}catch(e){toast('Couldn’t copy. Try Share instead.')}}
+
+function calc(r){
+ let sub=0,cost=0;
+ const ls=r.lines.map(l=>{const g=l.q*l.p;let da=l.dt==='%'?g*l.d/100:l.d;da=Math.min(Math.max(da,0),g);const net=g-da;sub+=net;cost+=l.q*(l.cost||0);return{...l,g,da,net}});
+ let od=r.dt==='%'?sub*r.disc/100:r.disc;od=Math.min(Math.max(od,0),sub);
+ const t=sub-od,tax=t*r.tax/100;
+ return{ls,sub,od,t,tax,total:t+tax,cost};
+}
+function recHTML(r){
+ const c=calc(r),k=r.b.cur;
+ const body=c.ls.length?c.ls.map(l=>`<div class="r-line"><span>${esc(l.n)}</span><span>${m(l.g,k)}</span></div><div class="r-sub">${l.q} × ${m(l.p,k)}</div>${l.da>0?`<div class="r-sub r-line"><span>Discount${l.dt==='%'?' '+num(l.d)+'%':''}</span><span>−${m(l.da,k)}</span></div>`:''}`).join(''):'<div class="r-empty">No items yet</div>';
+ return `<div class="receipt"><div class="r-head"><b>${esc(r.b.name||'Your business')}</b>${r.b.addr?`<div>${esc(r.b.addr)}</div>`:''}${r.b.phone?`<div>${esc(r.b.phone)}</div>`:''}</div>
+ <div>Receipt #${pad(r.no)}</div><div>${when(r.date)}</div>${r.cust?`<div>Customer: ${esc(r.cust)}</div>`:''}${r.phone?`<div>Phone: ${esc(r.phone)}</div>`:''}
+ <hr>${body}<hr>
+ <div class="r-line"><span>Subtotal</span><span>${m(c.sub,k)}</span></div>
+ ${c.od>0?`<div class="r-line"><span>Discount${r.dt==='%'?' ('+num(r.disc)+'%)':''}</span><span>−${m(c.od,k)}</span></div>`:''}
+ ${r.tax>0?`<div class="r-line"><span>Tax (${num(r.tax)}%)</span><span>${m(c.tax,k)}</span></div>`:''}
+ <div class="r-line r-tot"><span>Total</span><span>${m(c.total,k)}</span></div>
+ <div class="r-line"><span>Paid by</span><span>${esc(r.pay)}</span></div>${r.b.note?`<div class="r-note">${esc(r.b.note)}</div>`:''}</div>`;
+}
+function txt(r){
+ const c=calc(r),k=r.b.cur,L=[r.b.name||'Receipt'];
+ if(r.b.addr)L.push(r.b.addr);if(r.b.phone)L.push(r.b.phone);
+ L.push('','Receipt #'+pad(r.no),when(r.date));if(r.cust)L.push('Customer: '+r.cust);
+ L.push('--------------------');
+ c.ls.forEach(l=>{L.push(`${l.n}  ${l.q} x ${m(l.p,k)} = ${m(l.g,k)}`);if(l.da>0)L.push(`  Discount${l.dt==='%'?' '+num(l.d)+'%':''}: -${m(l.da,k)}`)});
+ L.push('--------------------','Subtotal: '+m(c.sub,k));
+ if(c.od>0)L.push(`Discount${r.dt==='%'?' ('+num(r.disc)+'%)':''}: -${m(c.od,k)}`);
+ if(r.tax>0)L.push(`Tax (${num(r.tax)}%): ${m(c.tax,k)}`);
+ L.push('TOTAL: '+m(c.total,k),'Paid by: '+r.pay);if(r.b.note)L.push('',r.b.note);
+ return L.join('\n');
+}
+
+/* ---- New receipt ---- */
+const nl=()=>({c:'',pid:'',n:'',q:1,p:'',d:'',dt:'%'});
+let L=[nl()],openId=null;
+function findCust(n,p){n=n.toLowerCase();if(p){const a=db.custs.find(c=>c.phone===p);return a||db.custs.find(c=>c.name.toLowerCase()===n&&!c.phone)}if(!n)return;return db.custs.find(c=>c.name.toLowerCase()===n)}
+function draft(){
+ const lines=L.filter(l=>l.pid||l.n.trim()||num(l.p)).map(l=>{const pr=db.prods.find(x=>x.id===l.pid),ct=pr&&db.cats.find(c=>c.id===pr.cat);
+  return{pid:l.pid,cat:ct?ct.name:'Other',n:pr?pr.name:(l.n.trim()||'Item'),q:num(l.q)||1,p:num(l.p),cost:pr?num(pr.cost):0,d:num(l.d),dt:l.dt}});
+ const b=db.biz;
+ return{id:uid(),no:b.next,date:new Date().toISOString(),cust:$('#cust').value.trim(),phone:$('#phone').value.trim(),lines,disc:num($('#disc').value),dt:$('#dt').value,tax:num(b.tax),pay:$('#pay').value,b:{name:b.name,addr:b.addr,phone:b.phone,cur:b.cur,note:b.note}};
+}
+function rows(){
+ $('#rows').innerHTML=L.map((l,i)=>{const ps=db.prods.filter(p=>p.cat===l.c);
+ return `<div class="row" data-i="${i}"><select data-k="c" aria-label="Category"><option value="">Choose category</option>${db.cats.map(c=>`<option value="${c.id}" ${l.c===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}<option value="_" ${l.c==='_'?'selected':''}>Other item (type it)</option></select>
+ ${l.c==='_'?`<input data-k="n" placeholder="Item name" value="${esc(l.n)}">`:`<select data-k="pid" aria-label="Product"><option value="">Choose product</option>${ps.map(p=>`<option value="${p.id}" ${l.pid===p.id?'selected':''}>${esc(p.name)} · ${m(num(p.price))}${p.stock!==''&&num(p.stock)<=0?' (out of stock)':''}</option>`).join('')}</select>`}
+ <input data-k="q" type="number" inputmode="decimal" min="0" placeholder="Qty" aria-label="Quantity" value="${esc(l.q)}"><input data-k="p" type="number" inputmode="decimal" min="0" placeholder="Price" aria-label="Price" value="${esc(l.p)}"><input data-k="d" type="number" inputmode="decimal" min="0" placeholder="Discount" aria-label="Item discount" value="${esc(l.d)}"><select data-k="dt" aria-label="Discount type"><option value="%" ${l.dt==='%'?'selected':''}>%</option><option value="$" ${l.dt==='$'?'selected':''}>${esc(cur())}</option></select><button class="x" data-del aria-label="Remove item">×</button></div>`}).join('');
+}
+function hint(){
+ const n=$('#cust').value.trim(),p=$('#phone').value.trim(),c=findCust(n,p),h=$('#chint');
+ if(c){const rs=db.recs.filter(r=>r.cid===c.id);h.textContent=`Existing customer · ${rs.length} receipt${rs.length===1?'':'s'} · spent ${m(rs.reduce((a,r)=>a+calc(r).total,0))}. This receipt will be added to their history.`}
+ else h.textContent=(n||p)?'New customer. They will be saved when you save this receipt.':'';
+}
+const prev=()=>{$('#prev').innerHTML=recHTML(draft());hint()};
+$('#rows').addEventListener('input',e=>{const t=e.target;if(t.tagName==='INPUT'){L[t.closest('.row').dataset.i][t.dataset.k]=t.value;prev()}});
+$('#rows').addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT')return;const l=L[t.closest('.row').dataset.i],k=t.dataset.k;l[k]=t.value;
+ if(k==='c'){l.pid='';l.n='';l.p=''}if(k==='pid'){const p=db.prods.find(x=>x.id===t.value);l.p=p?p.price:''}rows();prev()});
+$('#rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;L.splice(+b.closest('.row').dataset.i,1);if(!L.length)L=[nl()];rows();prev()});
+$('#add').onclick=()=>{L.push(nl());rows();prev()};
+['#cust','#phone','#disc','#dt','#pay'].forEach(s=>$(s).addEventListener('input',prev));
+$('#cust').addEventListener('change',()=>{const c=findCust($('#cust').value.trim(),'');if(c&&c.phone&&!$('#phone').value)$('#phone').value=c.phone;prev()});
+$('#save').onclick=()=>{
+ const r=draft();if(!r.lines.length){toast('Add at least one item first.');return}
+ if(r.cust||r.phone){let c=findCust(r.cust,r.phone);
+  if(!c){c={id:uid(),name:r.cust||r.phone,phone:r.phone};db.custs.push(c)}else if(r.phone&&!c.phone)c.phone=r.phone;
+  r.cid=c.id;r.cust=c.name;r.phone=c.phone||'';}
+ r.lines.forEach(l=>{const p=db.prods.find(x=>x.id===l.pid);if(p&&p.stock!==''&&p.stock!=null)p.stock=Math.max(0,num(p.stock)-l.q)});
+ db.recs.unshift(r);db.biz.next=r.no+1;save();
+ L=[nl()];['#cust','#phone','#disc'].forEach(s=>$(s).value='');openId=r.id;go('hist');toast('Saved receipt #'+pad(r.no));
+};
+
+/* ---- Receipts + customers ---- */
+const recCard=(r,o)=>`<details data-id="${r.id}" ${o===r.id?'open':''}><summary><span>#${pad(r.no)} · ${esc(r.cust||'Walk-in')}</span><span>${m(calc(r).total,r.b.cur)}</span></summary>${recHTML(r)}<div class="actions noprint"><button data-act="share">Share</button><button data-act="copy">Copy</button><button data-act="print">Print</button><button data-act="del" class="dg">Delete</button></div></details>`;
+function hrender(){
+ const k=today().slice(0,7),d=db.recs.filter(r=>new Date(r.date).toDateString()===new Date().toDateString());
+ $('#hsum').textContent=db.recs.length?`Today: ${m(d.reduce((a,r)=>a+calc(r).total,0))} from ${d.length} receipt${d.length===1?'':'s'}.`:'';
+ $('#hlist').innerHTML=db.recs.map(r=>recCard(r,openId)).join('')||'<p class="empty">No receipts yet. Save one from the Sell tab.</p>';
+}
+function crender(){
+ const a=db.custs.map(c=>{const rs=db.recs.filter(r=>r.cid===c.id);return{c,rs,t:rs.reduce((s,r)=>s+calc(r).total,0)}}).sort((x,y)=>y.t-x.t);
+ $('#clist').innerHTML=a.map(({c,rs,t})=>`<details><summary><span>${esc(c.name)}</span><span>${m(t)}</span></summary><p class="hint">${c.phone?esc(c.phone)+' · ':''}${rs.length} receipt${rs.length===1?'':'s'}</p>${rs.map(r=>recCard(r)).join('')}</details>`).join('')||'<p class="empty">No customers yet. Type a name on a receipt and they will appear here.</p>';
+}
+document.querySelector('main').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const d=b.closest('details'),r=db.recs.find(x=>x.id===d.dataset.id),a=b.dataset.act;
+ if(a==='copy')copy(txt(r));
+ if(a==='share'){try{navigator.share?await navigator.share({text:txt(r)}):copy(txt(r))}catch(x){if(x.name!=='AbortError')copy(txt(r))}}
+ if(a==='print'){d.classList.add('pp');document.body.classList.add('pr');window.print();document.body.classList.remove('pr');d.classList.remove('pp')}
+ if(a==='del')arm(b,()=>{r.lines.forEach(l=>{const p=db.prods.find(x=>x.id===l.pid);if(p&&p.stock!=='')p.stock=num(p.stock)+l.q});db.recs=db.recs.filter(x=>x!==r);save();hrender();crender();toast('Receipt deleted')});
+});
+
+/* ---- Products ---- */
+const prow=p=>`<div class="prod ${p.stock!==''&&num(p.stock)<=2?'low':''}" data-id="${p.id}"><input data-f="name" value="${esc(p.name)}" placeholder="Model name" aria-label="Model name">
+<label><span>Price</span><input data-f="price" type="number" inputmode="decimal" value="${esc(p.price)}"></label><label><span>Cost to make</span><input data-f="cost" type="number" inputmode="decimal" value="${esc(p.cost)}"></label><label><span>In stock</span><input data-f="stock" type="number" inputmode="numeric" value="${esc(p.stock)}" placeholder="Not tracked"></label>
+<div class="pf">Profit per piece: <b>${m(num(p.price)-num(p.cost))}</b></div><button class="dg sm" data-delp>Remove product</button></div>`;
+function prender(){
+ $('#plist').innerHTML=db.cats.map(c=>`<div class="cathead"><b>${esc(c.name)}</b><button data-addp="${c.id}">Add product</button><button class="dg" data-delc="${c.id}">Delete</button></div>${db.prods.filter(p=>p.cat===c.id).map(prow).join('')||'<p class="empty">No products in this category yet.</p>'}`).join('')||'<p class="empty">Start by adding a category, like Couches or Chairs.</p>';
+}
+$('#addc').onclick=()=>{const n=$('#catn').value.trim();if(!n)return;db.cats.push({id:uid(),name:n});$('#catn').value='';save();prender()};
+$('#plist').addEventListener('input',e=>{const t=e.target,w=t.closest('.prod');if(!w||!t.dataset.f)return;const p=db.prods.find(x=>x.id===w.dataset.id);p[t.dataset.f]=t.value;save();w.querySelector('.pf b').textContent=m(num(p.price)-num(p.cost));w.classList.toggle('low',p.stock!==''&&num(p.stock)<=2)});
+$('#plist').addEventListener('click',e=>{
+ const t=e.target;
+ if(t.dataset.addp){db.prods.push({id:uid(),cat:t.dataset.addp,name:'',price:'',cost:'',stock:''});save();prender()}
+ if(t.dataset.delc){if(db.prods.some(p=>p.cat===t.dataset.delc)){toast('Remove its products first.');return}arm(t,()=>{db.cats=db.cats.filter(c=>c.id!==t.dataset.delc);save();prender()})}
+ if(t.dataset.delp!==undefined){const id=t.closest('.prod').dataset.id;arm(t,()=>{db.prods=db.prods.filter(p=>p.id!==id);save();prender()})}
+});
+
+/* ---- Month ---- */
+function mrender(){
+ const k=$('#ym').value||ym(new Date()),rs=db.recs.filter(r=>ym(r.date)===k);
+ let s=0,tx=0,cg=0;const cat={},cu={};
+ rs.forEach(r=>{const c=calc(r),f=c.sub?c.t/c.sub:0;s+=c.t;tx+=c.tax;cg+=c.cost;
+  c.ls.forEach(l=>{const o=cat[l.cat]||(cat[l.cat]={r:0,c:0});o.r+=l.net*f;o.c+=l.q*(l.cost||0)});
+  const key=r.cid||'w',u=cu[key]||(cu[key]={n:r.cid?r.cust:'Walk-in customers',t:0,v:0});u.t+=c.t;u.v++});
+ const ex=db.exps.filter(e=>e.date.slice(0,7)===k).sort((a,b)=>b.date.localeCompare(a.date)),et=ex.reduce((a,e)=>a+num(e.amt),0);
+ const row=(a,b,c='')=>`<div class="mr ${c}"><span>${a}</span><span>${b}</span></div>`;
+ $('#mout').innerHTML=row('Sales (after discounts)',m(s))+row('Cost of what you sold',m(cg))+row('Expenses',m(et))+row('Profit',m(s-cg-et),'big')+row('Tax collected (not in the numbers above)',m(tx),'mute')+row('Receipts this month',rs.length,'mute')
+ +'<div class="sec">By category</div>'+(Object.keys(cat).map(n=>row(esc(n),`${m(cat[n].r)} · profit ${m(cat[n].r-cat[n].c)}`)).join('')||'<p class="empty">No sales this month.</p>')
+ +'<div class="sec">By customer</div>'+(Object.values(cu).sort((a,b)=>b.t-a.t).map(u=>row(`${esc(u.n)} (${u.v})`,m(u.t))).join('')||'<p class="empty">No customers this month.</p>')
+ +'<div class="sec">Expenses this month</div>'+(ex.map(e=>`<div class="mr"><span>${esc(e.date)} · ${esc(e.label)}</span><span>${m(num(e.amt))} <button class="dg sm" data-dex="${e.id}">×</button></span></div>`).join('')||'<p class="empty">No expenses recorded.</p>');
+}
+$('#ym').addEventListener('input',mrender);
+$('#mout').addEventListener('click',e=>{const t=e.target.closest('[data-dex]');if(t)arm(t,()=>{db.exps=db.exps.filter(x=>x.id!==t.dataset.dex);save();mrender()})});
+$('#addx').onclick=()=>{const l=$('#xl').value.trim(),a=num($('#xa').value),d=$('#xd').value||today();
+ if(!l||!a){toast('Add what it was for and an amount.');return}
+ db.exps.push({id:uid(),date:d,label:l,amt:a});save();$('#xl').value=$('#xa').value='';$('#ym').value=d.slice(0,7);mrender();toast('Expense added')};
+
+/* ---- Business ---- */
+const F={name:'b-name',addr:'b-addr',phone:'b-phone',cur:'b-cur',tax:'b-tax',note:'b-note',next:'b-next'};
+for(const k in F){const el=$('#'+F[k]);el.value=db.biz[k];el.addEventListener('input',()=>{db.biz[k]=(k==='tax'||k==='next')?num(el.value):el.value;if(k==='next')db.biz.next=Math.max(1,Math.floor(db.biz.next));save()})}
+
+/* ---- Navigation ---- */
+const T=['new','hist','cust','prod','month','biz'];
+function go(v){
+ T.forEach(x=>$('#v-'+x).hidden=x!==v);
+ $$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v));
+ if(v==='new'){$('#cl').innerHTML=db.custs.map(c=>`<option value="${esc(c.name)}">`).join('');rows();prev()}
+ if(v==='hist')hrender();if(v==='cust')crender();if(v==='prod')prender();if(v==='month')mrender();
+ scrollTo(0,0);
+}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){openId=null;go(b.dataset.go)}});
+$('#ym').value=ym(new Date());$('#xd').value=today();
+go('new');
+if(!db.biz.name){go('biz');$('#bhint').textContent='Start here: add your business name. It appears on every receipt, and everything saves automatically on this device.'}
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
+</script>
+</body>
+</html>
